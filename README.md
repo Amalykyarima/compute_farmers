@@ -1,28 +1,37 @@
 # Compute Farmers: Runway
 
-**Run your own models. Know your cost per token. Never exceed your budget.**
+**No proof, no credit.** A credit line for AI compute, backed by signed proof that the machines are working.
 
-Built at the Algosoup FDE Hackathon, London, 13 Dec 2026, for the **Princeps Compute Track, request 4: sovereign compute for the enterprise**.
-
-Runway routes inference across an enterprise's own compute nodes, measures what every request really cost per token, refuses any request that would breach the spend cap *before* compute is consumed, and signs every decision into a verifiable audit chain.
+Built at the Algosoup FDE Hackathon, London, 13 Dec 2026, for the **Princeps Compute Track, request 2: data lenders and insurers can trust**.
 
 ## The problem
 
-Enterprises are starting to run their own models on their own hardware. Then finance asks three questions:
-
-1. **Where did that workload run?**
-2. **What did each token actually cost?**
-3. **What stops an automated system from blowing the budget?**
-
-Today the answer is an orchestrator, a spreadsheet of GPU rates and an invoice that don't agree.
+Startups want to run their own AI, but GPUs are expensive. A lender needs to know whether the machines it funds are actually working. A price index shows what the *average* GPU-hour costs. It can't show what *this* cluster delivered.
 
 ## What Runway does
+
+Runway runs AI models across a team's own machines, measures what they deliver and cost, and signs every record. The amount the cluster can borrow is calculated only from those records. Shut a machine down and borrowing freezes.
 
 | Layer | What it does |
 |---|---|
 | **Nexus** | Node registry, real health checks, model discovery, deterministic router, cost per token |
 | **Guard** | Budget invariant checked **before** any inference: reserve, settle on measured cost, release, deny |
 | **Ledger** | SHA-256 hash chain with Ed25519 signatures, a verify endpoint and a public-key fingerprint |
+| **Credit line** | Borrowing limit and loan conditions recalculated from the signed records |
+
+### Credit line
+
+```
+borrowing_base = live_nodes × £15,000 assumed value × 60%
+```
+
+New borrowing is frozen unless all three conditions hold:
+
+1. The signed chain verifies.
+2. At least two nodes passed their latest health check.
+3. Measured cost per 1k output tokens is proven and within £0.05.
+
+Every change to the credit available is signed, with the reason.
 
 ### Cost model
 
@@ -39,7 +48,7 @@ The call is cut off when the reserved time runs out, so a slow node can't overru
 ### Budget invariant
 
 ```
-admit  ⇔  spent + reserved + estimate ≤ budget_cap
+admit  ⇔  spent + reserved + worst_case ≤ budget_cap
 ```
 
 The demo cap is £0.05. A runaway request (32,000 tokens) is refused, and the node is never called.
@@ -58,30 +67,43 @@ The weights are demo policy constants, not a claim of an optimal scheduler.
 
 Every health check, routing decision, reservation, settlement and refusal is a record with `seq`, `ts`, `event_type`, `prev_hash`, `payload`, `record_hash` and an Ed25519 `signature`. **Verify** re-checks the whole chain. **Tamper with a copy** shows verification failing at the exact record that was changed.
 
-## Run it (Windows, PowerShell)
+To check an exported chain without the app's database or private key:
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install fastapi uvicorn cryptography httpx python-dotenv pytest
+.\.venv\Scripts\python.exe -m app.ledger runway-ledger.json <trusted key fingerprint>
+```
+
+## Run it (Windows, PowerShell)
+
+Needs Python 3.13 and [Ollama](https://ollama.com).
+
+```powershell
 ollama pull qwen2.5:0.5b
-
-# second node, in its own window
-$env:OLLAMA_HOST = "127.0.0.1:11435"; ollama serve
-
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe run.py     # then open http://127.0.0.1:8000
 ```
 
-Copy `.env.example` to `.env` for optional partner keys. Nothing on the critical path needs a key.
+`run.py` starts the second Ollama node on port 11435 and loads the model on both nodes.
+
+No API keys are needed. Copy `.env.example` to `.env` to add the optional ones: Linkup shows a sourced GPU market price, and n8n receives an alert when a request is refused.
+
+**Try it:** click **Reset demo** (£0), then **Run** (£18,000), then **Take node-b offline** (£0 again). The outage buttons stop and restart a real local process, and work on Windows only.
+
+Run the tests with `.\.venv\Scripts\python.exe -m pytest -q`. The 13 tests cover budget limits, concurrent requests, retries, slow nodes, tampering and credit rules.
 
 ## Live, assumed and not built
 
 | Live (measured) | Assumption | Not built (roadmap) |
 |---|---|---|
 | Local inference with Ollama (`qwen2.5:0.5b`) | Node hourly rates | Fine-tuning |
-| Health checks, latency, model discovery | | Onchain anchoring of chain heads |
-| Token counts, tokens/sec, cost per 1k tokens | | GPU-hour hedging, lending covenants |
+| Health checks, latency, model discovery | Node collateral values | Revenue, cash flows and repayments |
+| Token counts, tokens/sec, cost per 1k tokens | Loan terms and conditions | Continuous monitoring |
 | Budget guard and pre-flight refusal | | Real GPU telemetry (NVML/DCGM) |
-| Ed25519-signed hash chain, verify, tamper demo | | Multi-tenant budgets |
+| Node outage and credit freeze in the demo | | Onchain anchoring, GPU-hour hedging |
+| Ed25519-signed hash chain, verify, tamper demo | | Login and multi-tenant budgets |
+
+No real loan or money is involved.
 
 **Both live nodes run on one laptop** (two Ollama processes on ports 11434 and 11435). The third node is deliberately offline to show exclusion. Nodes are registered by URL, so the design works across machines, but today it's only been tested on one.
 
@@ -89,15 +111,16 @@ Copy `.env.example` to `.env` for optional partner keys. Nothing on the critical
 
 - The audit trail is a **local signed hash chain, not a blockchain**. No wallet, token or consensus.
 - Whoever controls the host and the private key could rewrite history. The next step is publishing the latest chain head somewhere outside their control.
+- Signing shows whether a record was changed later. It doesn't prove the original reading was honest, and today the signing key sits on the borrower's machine.
+- A failed node is noticed at its next health check.
+- There is no login. The app listens on localhost only.
 - GPU utilisation and VRAM are shown as **Unavailable**, not estimated.
-
-## Why it matters
-
-A price index tells a lender what the *average* GPU-hour costs. It can't tell them what *this* cluster delivered. Runway's signed record of requests, tokens, GPU-seconds and spend is a first step towards compute a lender or insurer can trust (Princeps request 2).
 
 ## Tech
 
-Python 3.13 · FastAPI · SQLite · `cryptography` (Ed25519) · httpx · Ollama · vanilla HTML/CSS/JS
+Python 3.13 · FastAPI · SQLite · `cryptography` (Ed25519) · httpx · Ollama · vanilla HTML/CSS/JS · Linkup · n8n
+
+The interface uses [Source Serif 4](https://github.com/adobe-fonts/source-serif) under the [SIL Open Font License](licenses/SourceSerif4-OFL.txt).
 
 ## Team
 

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runway</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Runway</h1>
+    <p>A credit line for AI compute, backed by signed proof</p>
+  </div>
+  <div class="header-right">
+    <span><i id="dot" class="dot"></i><span id="conn">Connecting</span></span>
+    <button id="copy-key" class="quiet" title="Copy the full public key fingerprint">Signing key <code id="fp">…</code></button>
+    <button id="reset" class="quiet">Reset demo</button>
+  </div>
+</header>
+
+<main>
+  <section id="credit" class="wide">
+    <div class="section-head">
+      <h2>Live credit line <span class="badge assumed">Illustrative loan terms</span></h2>
+      <div class="row buttons"><button id="plug-stop">Take node-b offline</button><button id="plug-start">Bring node-b back</button></div>
+    </div>
+    <div id="credit-body" aria-live="polite"></div>
+  </section>
+
+  <section id="budget" class="wide">
+    <div class="section-head">
+      <h2>Budget guard</h2>
+      <form id="cap-form"><label for="cap">Cap £</label><input id="cap" type="number" step="0.001" min="0" required><button>Set cap</button></form>
+    </div>
+    <div class="stats" id="budget-stats"></div>
+    <div class="bar"><div id="bar-spent"></div><div id="bar-reserved"></div></div>
+    <p class="formula" id="formula"></p>
+  </section>
+
+  <section class="wide">
+    <div class="section-head"><h2>Compute nodes</h2><button id="toggle-add" class="quiet">Add node</button></div>
+    <form id="add-form" hidden>
+      <label>Name<input name="name" required maxlength="120"></label>
+      <label>Endpoint<input name="endpoint" required placeholder="http://192.168.1.20:11434" pattern="https?://.+"></label>
+      <label>Hardware<input name="hardware" placeholder="Optional"></label>
+      <label>Rate £/hour<input name="rate" type="number" step="0.01" min="0.01" value="1.50" required></label>
+      <label>Max concurrent<input name="max" type="number" min="1" max="64" value="2" required></label>
+      <button class="primary">Register and check</button>
+    </form>
+    <div class="scroll"><table>
+      <thead><tr><th>Node</th><th>Status</th><th class="num">Round trip</th><th>Models</th><th class="num">Rate</th><th class="num">In flight</th><th>GPU use</th><th></th></tr></thead>
+      <tbody id="nodes"></tbody>
+    </table></div>
+    <div id="market" class="note"></div>
+  </section>
+
+  <section>
+    <h2>Run inference</h2>
+    <form id="run-form">
+      <label>Prompt<textarea id="prompt" rows="3" required>In two sentences, why would a bank run its own language models?</textarea></label>
+      <div class="row">
+        <label>Model<select id="model" required></select></label>
+        <label>Node<select id="pin"><option value="">Auto-route</option></select></label>
+        <label>Max tokens<input id="max-tokens" type="number" min="1" max="100000" value="128" required></label>
+      </div>
+      <div class="row buttons">
+        <button class="primary" id="run">Run</button>
+        <button type="button" id="preview">Preview routing</button>
+      </div>
+    </form>
+    <div id="result" aria-live="polite"></div>
+  </section>
+
+  <div class="stack">
+  <section>
+    <h2>Cost per token <span class="badge measured">Measured time and tokens</span> <span class="badge assumed">Assumed rates</span></h2>
+    <div id="analytics"></div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Audit chain</h2><span id="chain-count" class="muted"></span></div>
+    <p class="muted">Head <code id="head"></code></p>
+    <div class="row buttons">
+      <button class="primary" id="verify">Verify audit chain</button>
+      <button id="tamper">Tamper with a copy</button>
+      <a class="button" href="/api/statement" target="_blank" rel="noopener">Delivery statement</a>
+      <a class="button" href="/api/ledger/export" download="runway-ledger.json">Export</a>
+    </div>
+    <div id="verify-result" aria-live="polite"></div>
+  </section>
+
+  </div>
+
+  <section class="wide">
+    <h2>Decision timeline</h2>
+    <ol id="timeline"></ol>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
