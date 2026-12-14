@@ -138,4 +138,4 @@ The interface uses [Source Serif 4](https://github.com/adobe-fonts/source-serif)
 
 ## Team
 
-Abdulmalik Yarima · Yasser
+Abdulmalik Yarima · Yasser · Mirzo-Ulugbek Fazilov
