@@ -70,12 +70,15 @@ Every health check, routing decision, reservation, settlement and refusal is a r
 To check an exported chain without the app's database or private key:
 
 ```powershell
-.\.venv\Scripts\python.exe -m app.ledger runway-ledger.json <trusted key fingerprint>
+.\.venv\Scripts\python.exe -m app.ledger runway-ledger.json <trusted key fingerprint>    # Windows
+./.venv/bin/python -m app.ledger runway-ledger.json <trusted key fingerprint>            # macOS, Linux
 ```
 
-## Run it (Windows, PowerShell)
+## Run it
 
 Needs Python 3.13 and [Ollama](https://ollama.com).
+
+**Windows (PowerShell)**
 
 ```powershell
 ollama pull qwen2.5:0.5b
@@ -84,13 +87,24 @@ python -m venv .venv
 .\.venv\Scripts\python.exe run.py     # then open http://127.0.0.1:8000
 ```
 
+**macOS, Linux**
+
+```bash
+ollama pull qwen2.5:0.5b
+python3 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python run.py             # then open http://127.0.0.1:8000
+```
+
 `run.py` starts the second Ollama node on port 11435 and loads the model on both nodes.
+
+The app, both nodes and the signed chain run anywhere Python and Ollama do. Only the **Take node-b offline** / **Bring node-b back** buttons are Windows-only: they stop and restart a real process using `netstat` and `taskkill`, and refuse to run elsewhere rather than pretend. Everything else in the demo, including the credit freeze, works the same on macOS and Linux.
 
 No API keys are needed. Copy `.env.example` to `.env` to add the optional ones: Linkup shows a sourced GPU market price, and n8n receives an alert when a request is refused.
 
-**Try it:** click **Reset demo** (£0), then **Run** (£18,000), then **Take node-b offline** (£0 again). The outage buttons stop and restart a real local process, and work on Windows only.
+**Try it:** click **Reset demo** (£0), then **Run** (£18,000), then **Take node-b offline** (£0 again).
 
-Run the tests with `.\.venv\Scripts\python.exe -m pytest -q`. The 13 tests cover budget limits, concurrent requests, retries, slow nodes, tampering and credit rules.
+Run the tests with `.\.venv\Scripts\python.exe -m pytest -q` (`./.venv/bin/python -m pytest -q` on macOS and Linux). The 13 tests cover budget limits, concurrent requests, retries, slow nodes, tampering and credit rules.
 
 ## Live, assumed and not built
 
